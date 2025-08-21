@@ -49,6 +49,7 @@
                 rgba(255, 215, 0, 0.5) 100%
             );
             border-left: 3px dashed #FFD700;
+            display: none;
         }
 
         #goalText {
@@ -59,6 +60,25 @@
             font-size: 24px;
             font-weight: bold;
             text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            display: none;
+        }
+        
+        #stageIndicator {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-size: 20px;
+            font-weight: bold;
+            z-index: 10;
+        }
+        
+        .stage-transition {
+            transition: opacity 0.3s ease-in-out;
         }
 
         #winMessage {
@@ -111,6 +131,7 @@
 </head>
 <body>
     <div id="gameContainer">
+        <div id="stageIndicator">ステージ 1 / 5</div>
         <div id="goalText">GOAL →</div>
         <div id="goal"></div>
         <div id="player"></div>
@@ -128,12 +149,18 @@
         const gameContainer = document.getElementById('gameContainer');
         const winMessage = document.getElementById('winMessage');
         const restartBtn = document.getElementById('restartBtn');
+        const stageIndicator = document.getElementById('stageIndicator');
+        const goal = document.getElementById('goal');
+        const goalText = document.getElementById('goalText');
         
         let playerPosition = 20;
         let playerY = 120;
         let velocityY = 0;
         let isJumping = false;
         let isOnGround = true;
+        let currentStage = 1;
+        const maxStages = 5;
+        let isTransitioning = false;
         
         const moveSpeed = 5;
         const playerWidth = 40;
@@ -146,13 +173,19 @@
         let keys = {};
 
         function updateMovement() {
-            if (gameWon) return;
+            if (gameWon || isTransitioning) return;
             
             if (keys['ArrowLeft']) {
                 playerPosition = Math.max(0, playerPosition - moveSpeed);
+                if (playerPosition <= 0 && currentStage > 1) {
+                    transitionStage('prev');
+                }
             }
             if (keys['ArrowRight']) {
                 playerPosition = Math.min(containerWidth - playerWidth - 10, playerPosition + moveSpeed);
+                if (playerPosition >= containerWidth - playerWidth - 10 && currentStage < maxStages) {
+                    transitionStage('next');
+                }
             }
             
             player.style.left = playerPosition + 'px';
@@ -161,9 +194,46 @@
         }
 
         function checkWin() {
-            if (playerPosition >= containerWidth - playerWidth - 60) {
+            if (currentStage === maxStages && playerPosition >= containerWidth - playerWidth - 60) {
                 gameWon = true;
                 winMessage.style.display = 'block';
+            }
+        }
+        
+        function transitionStage(direction) {
+            if (isTransitioning) return;
+            isTransitioning = true;
+            
+            gameContainer.style.opacity = '0.5';
+            
+            setTimeout(() => {
+                if (direction === 'next') {
+                    currentStage++;
+                    playerPosition = 10;
+                } else {
+                    currentStage--;
+                    playerPosition = containerWidth - playerWidth - 20;
+                }
+                
+                updateStageDisplay();
+                player.style.left = playerPosition + 'px';
+                gameContainer.style.opacity = '1';
+                
+                setTimeout(() => {
+                    isTransitioning = false;
+                }, 100);
+            }, 300);
+        }
+        
+        function updateStageDisplay() {
+            stageIndicator.textContent = `ステージ ${currentStage} / ${maxStages}`;
+            
+            if (currentStage === maxStages) {
+                goal.style.display = 'block';
+                goalText.style.display = 'block';
+            } else {
+                goal.style.display = 'none';
+                goalText.style.display = 'none';
             }
         }
 
@@ -205,11 +275,14 @@
             velocityY = 0;
             isJumping = false;
             isOnGround = true;
+            currentStage = 1;
+            isTransitioning = false;
             player.style.left = playerPosition + 'px';
             player.style.bottom = playerY + 'px';
             gameWon = false;
             winMessage.style.display = 'none';
             keys = {};
+            updateStageDisplay();
         }
 
         document.addEventListener('keydown', (e) => {
@@ -235,6 +308,7 @@
             }
         });
         
+        updateStageDisplay();
         gameLoop();
     </script>
 </body>
