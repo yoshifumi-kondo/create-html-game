@@ -80,6 +80,28 @@
         .stage-transition {
             transition: opacity 0.3s ease-in-out;
         }
+        
+        .hole {
+            position: absolute;
+            bottom: 0;
+            height: 120px;
+            background: linear-gradient(to bottom, 
+                transparent 0%, 
+                rgba(0, 0, 0, 0.8) 30%,
+                rgba(0, 0, 0, 1) 100%
+            );
+            border-top: 3px solid #444;
+        }
+        
+        #ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: #8FBC8F;
+            z-index: -1;
+        }
 
         #winMessage {
             display: none;
@@ -134,6 +156,7 @@
         <div id="stageIndicator">ステージ 1 / 5</div>
         <div id="goalText">GOAL →</div>
         <div id="goal"></div>
+        <div id="ground"></div>
         <div id="player"></div>
         <div id="controls">
             ← → キーで移動 | スペースキーでジャンプ
@@ -161,6 +184,7 @@
         let currentStage = 1;
         const maxStages = 5;
         let isTransitioning = false;
+        let isFalling = false;
         
         const moveSpeed = 5;
         const playerWidth = 40;
@@ -171,9 +195,19 @@
         
         let gameWon = false;
         let keys = {};
+        let holes = [];
+        
+        // 各ステージの穴の設定 (位置, 幅)
+        const stageHoles = {
+            1: [],  // ステージ1は穴なし
+            2: [{position: 40, width: 100}],
+            3: [{position: 30, width: 80}, {position: 60, width: 100}],
+            4: [{position: 25, width: 120}, {position: 70, width: 80}],
+            5: [{position: 35, width: 100}, {position: 65, width: 100}]
+        };
 
         function updateMovement() {
-            if (gameWon || isTransitioning) return;
+            if (gameWon || isTransitioning || isFalling) return;
             
             if (keys['ArrowLeft']) {
                 playerPosition = Math.max(0, playerPosition - moveSpeed);
@@ -190,6 +224,7 @@
             
             player.style.left = playerPosition + 'px';
             
+            checkHoles();
             checkWin();
         }
 
@@ -235,6 +270,77 @@
                 goal.style.display = 'none';
                 goalText.style.display = 'none';
             }
+            
+            // 既存の穴を削除
+            document.querySelectorAll('.hole').forEach(hole => hole.remove());
+            holes = [];
+            
+            // 現在のステージの穴を作成
+            const currentHoles = stageHoles[currentStage] || [];
+            currentHoles.forEach(holeData => {
+                const hole = document.createElement('div');
+                hole.className = 'hole';
+                const holeLeft = (containerWidth * holeData.position / 100);
+                const holeWidth = (containerWidth * holeData.width / 100) / containerWidth * 100;
+                hole.style.left = holeLeft + 'px';
+                hole.style.width = holeWidth + '%';
+                gameContainer.appendChild(hole);
+                
+                holes.push({
+                    left: holeLeft,
+                    right: holeLeft + (containerWidth * holeData.width / 100)
+                });
+            });
+        }
+        
+        function checkHoles() {
+            if (!isOnGround || isFalling) return;
+            
+            const playerCenter = playerPosition + playerWidth / 2;
+            
+            for (const hole of holes) {
+                if (playerCenter > hole.left && playerCenter < hole.right) {
+                    fallIntoHole();
+                    break;
+                }
+            }
+        }
+        
+        function fallIntoHole() {
+            if (isFalling) return;
+            isFalling = true;
+            isOnGround = false;
+            
+            // 落下アニメーション
+            let fallDistance = 0;
+            const fallInterval = setInterval(() => {
+                fallDistance += 10;
+                playerY -= 10;
+                player.style.bottom = playerY + 'px';
+                
+                if (playerY <= -40) {
+                    clearInterval(fallInterval);
+                    setTimeout(() => {
+                        handleFallFailure();
+                    }, 500);
+                }
+            }, 30);
+        }
+        
+        function handleFallFailure() {
+            // ステージ1に戻る
+            currentStage = 1;
+            playerPosition = 20;
+            playerY = groundY;
+            velocityY = 0;
+            isJumping = false;
+            isOnGround = true;
+            isFalling = false;
+            
+            player.style.left = playerPosition + 'px';
+            player.style.bottom = playerY + 'px';
+            
+            updateStageDisplay();
         }
 
         function jump() {
@@ -246,7 +352,7 @@
         }
         
         function updatePhysics() {
-            if (gameWon) return;
+            if (gameWon || isFalling) return;
             
             if (!isOnGround) {
                 velocityY += gravity;
@@ -257,6 +363,7 @@
                     velocityY = 0;
                     isJumping = false;
                     isOnGround = true;
+                    checkHoles();  // 着地時に穴チェック
                 }
                 
                 player.style.bottom = playerY + 'px';
@@ -277,6 +384,7 @@
             isOnGround = true;
             currentStage = 1;
             isTransitioning = false;
+            isFalling = false;
             player.style.left = playerPosition + 'px';
             player.style.bottom = playerY + 'px';
             gameWon = false;
