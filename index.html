@@ -31,10 +31,9 @@
             height: 40px;
             background-color: #FF6B6B;
             position: absolute;
-            bottom: 30%;
+            bottom: 120px;
             left: 20px;
             border-radius: 5px;
-            transition: left 0.1s ease-out;
             box-shadow: 0 2px 10px rgba(0,0,0,0.2);
         }
 
@@ -116,7 +115,7 @@
         <div id="goal"></div>
         <div id="player"></div>
         <div id="controls">
-            ← → キーで移動
+            ← → キーで移動 | スペースキーでジャンプ
         </div>
         <div id="winMessage">
             <h2>クリア！</h2>
@@ -131,9 +130,17 @@
         const restartBtn = document.getElementById('restartBtn');
         
         let playerPosition = 20;
+        let playerY = 120;
+        let velocityY = 0;
+        let isJumping = false;
+        let isOnGround = true;
+        
         const moveSpeed = 15;
         const playerWidth = 40;
         const containerWidth = gameContainer.offsetWidth;
+        const groundY = 120;
+        const jumpPower = 15;
+        const gravity = 0.8;
         
         let gameWon = false;
 
@@ -158,9 +165,45 @@
             }
         }
 
+        function jump() {
+            if (gameWon || !isOnGround) return;
+            
+            velocityY = -jumpPower;
+            isJumping = true;
+            isOnGround = false;
+        }
+        
+        function updatePhysics() {
+            if (gameWon) return;
+            
+            if (!isOnGround) {
+                velocityY += gravity;
+                playerY += velocityY;
+                
+                if (playerY >= groundY) {
+                    playerY = groundY;
+                    velocityY = 0;
+                    isJumping = false;
+                    isOnGround = true;
+                }
+                
+                player.style.bottom = playerY + 'px';
+            }
+        }
+        
+        function gameLoop() {
+            updatePhysics();
+            requestAnimationFrame(gameLoop);
+        }
+        
         function resetGame() {
             playerPosition = 20;
+            playerY = groundY;
+            velocityY = 0;
+            isJumping = false;
+            isOnGround = true;
             player.style.left = playerPosition + 'px';
+            player.style.bottom = playerY + 'px';
             gameWon = false;
             winMessage.style.display = 'none';
         }
@@ -170,6 +213,9 @@
                 movePlayer('left');
             } else if (e.key === 'ArrowRight') {
                 movePlayer('right');
+            } else if (e.key === ' ' || e.key === 'Spacebar') {
+                e.preventDefault();
+                jump();
             }
         });
 
@@ -182,6 +228,8 @@
                 player.style.left = playerPosition + 'px';
             }
         });
+        
+        gameLoop();
     </script>
 </body>
 </html>
