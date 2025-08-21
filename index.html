@@ -120,18 +120,32 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            background: white;
-            padding: 30px;
-            border-radius: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px;
+            border-radius: 20px;
             text-align: center;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
             z-index: 100;
+            animation: winPop 0.5s ease-out;
+        }
+
+        @keyframes winPop {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
         }
 
         #winMessage h2 {
-            color: #4CAF50;
+            color: #FFD700;
             margin: 0 0 20px 0;
-            font-size: 32px;
+            font-size: 42px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            animation: glow 1s ease-in-out infinite alternate;
+        }
+        
+        @keyframes glow {
+            from { text-shadow: 0 0 10px #FFD700, 0 0 20px #FFD700; }
+            to { text-shadow: 0 0 20px #FFD700, 0 0 30px #FFD700, 0 0 40px #FFD700; }
         }
 
         #restartBtn {
@@ -153,6 +167,61 @@
             font-size: 16px;
             color: #555;
         }
+        
+        .firework {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            z-index: 200;
+        }
+        
+        @keyframes fireworkExplode {
+            0% {
+                transform: translate(0, 0);
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+            }
+        }
+        
+        .spotlight {
+            position: absolute;
+            width: 100px;
+            height: 100%;
+            background: linear-gradient(to bottom, 
+                rgba(255, 255, 255, 0) 0%, 
+                rgba(255, 255, 255, 0.4) 50%, 
+                rgba(255, 255, 255, 0) 100%);
+            top: 0;
+            z-index: 90;
+            opacity: 0;
+            animation: spotlightSweep 2s ease-in-out infinite;
+        }
+        
+        @keyframes spotlightSweep {
+            0%, 100% { opacity: 0; }
+            50% { opacity: 1; }
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            z-index: 200;
+        }
+        
+        @keyframes confettiFall {
+            0% {
+                transform: translateY(0) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(400px) rotate(720deg);
+                opacity: 0;
+            }
+        }
     </style>
 </head>
 <body>
@@ -169,7 +238,8 @@
             <div id="ground"></div>
             <div id="player"></div>
             <div id="winMessage">
-                <h2>クリア！</h2>
+                <h2>🎉 CONGRATULATIONS! 🎉</h2>
+                <p style="color: white; font-size: 20px; margin: 10px 0;">素晴らしい！全ステージクリア！</p>
                 <button id="restartBtn">もう一度プレイ</button>
             </div>
         </div>
@@ -243,6 +313,73 @@
             if (currentStage === maxStages && playerPosition >= containerWidth - playerWidth - 60) {
                 gameWon = true;
                 winMessage.style.display = 'block';
+                startCelebration();
+            }
+        }
+        
+        function startCelebration() {
+            // 花火を生成
+            createFireworks();
+            setInterval(createFireworks, 1000);
+            
+            // スポットライトを追加
+            createSpotlights();
+            
+            // 紙吹雪を生成
+            createConfetti();
+            setInterval(createConfetti, 500);
+        }
+        
+        function createFireworks() {
+            const x = Math.random() * containerWidth;
+            const y = Math.random() * 200;
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#FFD700'];
+            
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'firework';
+                particle.style.left = x + 'px';
+                particle.style.top = y + 'px';
+                particle.style.background = colors[Math.floor(Math.random() * colors.length)];
+                
+                const angle = (i / 30) * Math.PI * 2;
+                const velocity = 50 + Math.random() * 50;
+                const vx = Math.cos(angle) * velocity;
+                const vy = Math.sin(angle) * velocity;
+                
+                particle.style.animation = `fireworkExplode 1s ease-out forwards`;
+                particle.style.transform = `translate(${vx}px, ${vy}px)`;
+                
+                gameContainer.appendChild(particle);
+                
+                setTimeout(() => particle.remove(), 1000);
+            }
+        }
+        
+        function createSpotlights() {
+            for (let i = 0; i < 3; i++) {
+                const spotlight = document.createElement('div');
+                spotlight.className = 'spotlight';
+                spotlight.style.left = (i * 33) + '%';
+                spotlight.style.animationDelay = (i * 0.3) + 's';
+                gameContainer.appendChild(spotlight);
+            }
+        }
+        
+        function createConfetti() {
+            const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#FFA07A', '#98D8C8', '#FFD700', '#F06292'];
+            
+            for (let i = 0; i < 10; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = Math.random() * containerWidth + 'px';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.animation = `confettiFall ${2 + Math.random() * 2}s ease-in forwards`;
+                confetti.style.animationDelay = Math.random() * 0.5 + 's';
+                
+                gameContainer.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 4000);
             }
         }
         
@@ -401,6 +538,10 @@
             gameWon = false;
             winMessage.style.display = 'none';
             keys = {};
+            
+            // エフェクトをクリア
+            document.querySelectorAll('.firework, .spotlight, .confetti').forEach(el => el.remove());
+            
             updateStageDisplay();
         }
 
