@@ -178,9 +178,9 @@
             
             if (!isOnGround) {
                 velocityY += gravity;
-                playerY += velocityY;
+                playerY -= velocityY;
                 
-                if (playerY >= groundY) {
+                if (playerY <= groundY) {
                     playerY = groundY;
                     velocityY = 0;
                     isJumping = false;
