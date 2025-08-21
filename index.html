@@ -7,13 +7,21 @@
     <style>
         body {
             margin: 0;
-            padding: 0;
+            padding: 20px;
             display: flex;
+            flex-direction: column;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             background: linear-gradient(to bottom, #87CEEB, #98D8E8);
             font-family: Arial, sans-serif;
+        }
+        
+        #gameWrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
         }
 
         #gameContainer {
@@ -190,41 +198,44 @@
         const playerWidth = 40;
         const containerWidth = gameContainer.offsetWidth;
         const groundY = 120;
-        const jumpPower = 15;
+        const jumpPower = 18;  // ジャンプ力を上げる
         const gravity = 0.8;
         
         let gameWon = false;
         let keys = {};
         let holes = [];
         
-        // 各ステージの穴の設定 (位置, 幅)
+        // 各ステージの穴の設定 (位置%, 幅%)
         const stageHoles = {
             1: [],  // ステージ1は穴なし
-            2: [{position: 40, width: 100}],
-            3: [{position: 30, width: 80}, {position: 60, width: 100}],
-            4: [{position: 25, width: 120}, {position: 70, width: 80}],
-            5: [{position: 35, width: 100}, {position: 65, width: 100}]
+            2: [{position: 40, width: 8}],
+            3: [{position: 30, width: 6}, {position: 60, width: 8}],
+            4: [{position: 25, width: 10}, {position: 70, width: 7}],
+            5: [{position: 35, width: 8}, {position: 65, width: 9}]
         };
 
         function updateMovement() {
             if (gameWon || isTransitioning || isFalling) return;
             
+            // ジャンプ中でも横移動可能
             if (keys['ArrowLeft']) {
                 playerPosition = Math.max(0, playerPosition - moveSpeed);
-                if (playerPosition <= 0 && currentStage > 1) {
+                if (playerPosition <= 0 && currentStage > 1 && isOnGround) {
                     transitionStage('prev');
                 }
             }
             if (keys['ArrowRight']) {
                 playerPosition = Math.min(containerWidth - playerWidth - 10, playerPosition + moveSpeed);
-                if (playerPosition >= containerWidth - playerWidth - 10 && currentStage < maxStages) {
+                if (playerPosition >= containerWidth - playerWidth - 10 && currentStage < maxStages && isOnGround) {
                     transitionStage('next');
                 }
             }
             
             player.style.left = playerPosition + 'px';
             
-            checkHoles();
+            if (isOnGround) {
+                checkHoles();
+            }
             checkWin();
         }
 
