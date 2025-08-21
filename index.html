@@ -274,6 +274,7 @@
         let gameWon = false;
         let keys = {};
         let holes = [];
+        let celebrationIntervals = [];
         
         // 各ステージの穴の設定 (位置%, 幅%)
         const stageHoles = {
@@ -318,16 +319,28 @@
         }
         
         function startCelebration() {
+            // 既存の演出をクリア
+            stopCelebration();
+            
             // 花火を生成
             createFireworks();
-            setInterval(createFireworks, 1000);
+            celebrationIntervals.push(setInterval(createFireworks, 1000));
             
             // スポットライトを追加
             createSpotlights();
             
             // 紙吹雪を生成
             createConfetti();
-            setInterval(createConfetti, 500);
+            celebrationIntervals.push(setInterval(createConfetti, 500));
+        }
+        
+        function stopCelebration() {
+            // インターバルをクリア
+            celebrationIntervals.forEach(interval => clearInterval(interval));
+            celebrationIntervals = [];
+            
+            // 演出要素を削除
+            document.querySelectorAll('.firework, .spotlight, .confetti').forEach(el => el.remove());
         }
         
         function createFireworks() {
@@ -539,8 +552,8 @@
             winMessage.style.display = 'none';
             keys = {};
             
-            // エフェクトをクリア
-            document.querySelectorAll('.firework, .spotlight, .confetti').forEach(el => el.remove());
+            // 演出を完全に停止
+            stopCelebration();
             
             updateStageDisplay();
         }
